@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Image Quality Enhancer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    canvas { max-width: 100%; border-radius: 18px; background: #111827; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-4 md:p-8">
+  <div class="max-w-6xl mx-auto">
+    <div class="mb-6">
+      <h1 class="text-3xl font-bold">Free Image Quality Enhancer</h1>
+      <p class="text-slate-600 mt-1">Upload any poster, picture, design, or post and enhance its quality for free.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[330px_1fr] gap-5">
+      <div class="bg-white rounded-3xl p-5 shadow space-y-5">
+        <div>
+          <label class="font-bold block mb-2">Upload Image</label>
+          <input id="upload" type="file" accept="image/*" class="w-full border rounded-xl p-2" />
+        </div>
+
+        <div>
+          <label class="font-bold block mb-2">Upscale Quality</label>
+          <select id="scale" class="w-full border rounded-xl p-3">
+            <option value="1">Normal 1x</option>
+            <option value="2">HD 2x</option>
+            <option value="3">Ultra HD 3x</option>
+            <option value="4">Maximum 4x</option>
+            <option value="5">Extreme 5x</option>
+            <option value="6">Super Extreme 6x</option>
+            <option value="8">Maximum Possible 8x</option>
+          </select>
+          <p class="text-xs text-slate-500 mt-1">Higher quality can take more time and may be heavy on mobile.</p>
+        </div>
+
+        <div>
+          <label class="font-bold">Sharpness: <span id="sharpVal">1.2</span></label>
+          <input id="sharpness" type="range" min="0" max="3" step="0.1" value="1.2" class="w-full" />
+        </div>
+
+        <div>
+          <label class="font-bold">Brightness: <span id="brightVal">1</span></label>
+          <input id="brightness" type="range" min="0.5" max="1.8" step="0.05" value="1" class="w-full" />
+        </div>
+
+        <div>
+          <label class="font-bold">Contrast: <span id="contrastVal">1.12</span></label>
+          <input id="contrast" type="range" min="0.5" max="2" step="0.05" value="1.12" class="w-full" />
+        </div>
+
+        <div>
+          <label class="font-bold">Saturation: <span id="satVal">1.12</span></label>
+          <input id="saturation" type="range" min="0" max="2" step="0.05" value="1.12" class="w-full" />
+        </div>
+
+        <div>
+          <label class="font-bold">Noise Smoothing: <span id="smoothVal">0.2</span></label>
+          <input id="smooth" type="range" min="0" max="1" step="0.05" value="0.2" class="w-full" />
+        </div>
+
+        <button onclick="enhanceImage()" class="w-full bg-blue-600 text-white py-3 rounded-2xl font-bold shadow">Enhance Image</button>
+        <button onclick="autoEnhance()" class="w-full bg-black text-white py-3 rounded-2xl font-bold shadow">One Click Auto Enhance</button>
+        <button onclick="downloadImage()" class="w-full bg-emerald-600 text-white py-3 rounded-2xl font-bold shadow">Download Enhanced PNG</button>
+
+        <div class="text-sm text-slate-600 border-t pt-4">
+          <b>Best setting:</b> Use 4x or 5x for posters. Use 8x only for small images because it can become very large.
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow">
+        <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+          <h2 class="text-xl font-bold">Preview</h2>
+          <p id="info" class="text-sm text-slate-500">No image uploaded</p>
+        </div>
+        <div class="bg-slate-900 rounded-3xl p-3 min-h-[420px] flex items-center justify-center overflow-auto">
+          <canvas id="canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const upload = document.getElementById('upload');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let originalImage = null;
+let enhancedReady = false;
+
+const controls = ['sharpness','brightness','contrast','saturation','smooth'];
+controls.forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    document.getElementById(id === 'sharpness' ? 'sharpVal' : id === 'brightness' ? 'brightVal' : id === 'contrast' ? 'contrastVal' : id === 'saturation' ? 'satVal' : 'smoothVal').innerText = el.value;
+  });
+});
+
+upload.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    originalImage = new Image();
+    originalImage.onload = () => {
+      drawOriginal();
+      document.getElementById('info').innerText = `Original: ${originalImage.width} × ${originalImage.height}`;
+    };
+    originalImage.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function drawOriginal(){
+  canvas.width = originalImage.width;
+  canvas.height = originalImage.height;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(originalImage,0,0);
+  enhancedReady = false;
+}
+
+function autoEnhance(){
+  document.getElementById('scale').value = '4';
+  document.getElementById('sharpness').value = '1.6';
+  document.getElementById('brightness').value = '1.05';
+  document.getElementById('contrast').value = '1.18';
+  document.getElementById('saturation').value = '1.15';
+  document.getElementById('smooth').value = '0.25';
+  controls.forEach(id => document.getElementById(id).dispatchEvent(new Event('input')));
+  enhanceImage();
+}
+
+function enhanceImage(){
+  if (!originalImage) {
+    alert('Please upload an image first.');
+    return;
+  }
+
+  const scale = Number(document.getElementById('scale').value);
+  const sharpness = Number(document.getElementById('sharpness').value);
+  const brightness = Number(document.getElementById('brightness').value);
+  const contrast = Number(document.getElementById('contrast').value);
+  const saturation = Number(document.getElementById('saturation').value);
+  const smooth = Number(document.getElementById('smooth').value);
+
+  const maxPixels = 90000000;
+  let newW = originalImage.width * scale;
+  let newH = originalImage.height * scale;
+  if (newW * newH > maxPixels) {
+    const ratio = Math.sqrt(maxPixels / (newW * newH));
+    newW = Math.floor(newW * ratio);
+    newH = Math.floor(newH * ratio);
+    alert('Image was too large for browser memory, so it was enhanced to the maximum safe size.');
+  }
+
+  canvas.width = newW;
+  canvas.height = newH;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.filter = `brightness(${brightness}) contrast(${contrast}) saturate(${saturation})`;
+  ctx.drawImage(originalImage, 0, 0, newW, newH);
+  ctx.filter = 'none';
+
+  let imgData = ctx.getImageData(0,0,newW,newH);
+  let data = imgData.data;
+  for (let i=0; i<data.length; i+=4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const avg = (r+g+b)/3;
+    data[i] = clamp(avg*smooth + r*(1-smooth));
+    data[i+1] = clamp(avg*smooth + g*(1-smooth));
+    data[i+2] = clamp(avg*smooth + b*(1-smooth));
+  }
+  ctx.putImageData(imgData,0,0);
+
+  if (sharpness > 0) applySharpen(sharpness);
+
+  document.getElementById('info').innerText = `Enhanced: ${canvas.width} × ${canvas.height}`;
+  enhancedReady = true;
+}
+
+function applySharpen(amount){
+  const w = canvas.width, h = canvas.height;
+  const src = ctx.getImageData(0,0,w,h);
+  const dst = ctx.createImageData(w,h);
+  const s = src.data, d = dst.data;
+  const center = 1 + 4 * amount;
+  const side = -amount;
+  for(let y=1;y<h-1;y++){
+    for(let x=1;x<w-1;x++){
+      const i=(y*w+x)*4;
+      for(let c=0;c<3;c++){
+        d[i+c] = clamp(
+          s[i+c]*center +
+          s[((y-1)*w+x)*4+c]*side +
+          s[((y+1)*w+x)*4+c]*side +
+          s[(y*w+x-1)*4+c]*side +
+          s[(y*w+x+1)*4+c]*side
+        );
+      }
+      d[i+3]=s[i+3];
+    }
+  }
+  ctx.putImageData(dst,0,0);
+}
+
+function clamp(v){ return Math.max(0, Math.min(255, v)); }
+
+function downloadImage(){
+  if (!originalImage) {
+    alert('Please upload and enhance an image first.');
+    return;
+  }
+  if (!enhancedReady) enhanceImage();
+  const link = document.createElement('a');
+  link.download = 'enhanced-ultra-hd-image.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+</script>
+</body>
+</html>
